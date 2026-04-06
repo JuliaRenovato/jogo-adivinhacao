@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 Jogo da Adivinhação</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .numero-secreto {
+            background: #f0f0f0;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .numero-secreto span {
+            font-size: 3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 10px;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-novo {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .mensagem {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        .tentativas {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .feedback {
+            font-size: 1.2em;
+            margin: 15px 0;
+        }
+
+        .historico {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .historico h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        .historico-item {
+            padding: 5px;
+            border-bottom: 1px solid #ddd;
+            font-size: 0.9em;
+        }
+
+        .erro {
+            color: #dc3545;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .vitoria {
+            animation: pulse 0.5s ease-in-out;
+            background: #28a745;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 JOGO DA ADIVINHAÇÃO</h1>
+        <div class="subtitle">Pensei em um número entre 1 e 20...</div>
+
+        <div class="numero-secreto">
+            <span>🤔</span>
+        </div>
+
+        <div class="input-group">
+            <input type="number" id="palpite" placeholder="Digite seu palpite (1-20)" min="1" max="20">
+        </div>
+
+        <button id="btnChutar">🎲 CHUTAR</button>
+        <button id="btnNovo" class="btn-novo">🔄 NOVO JOGO</button>
+
+        <div id="mensagem" class="mensagem">
+            Clique em "Novo Jogo" para começar!
+        </div>
+
+        <div class="tentativas" id="tentativas">
+            Tentativas: 0
+        </div>
+
+        <div class="historico" id="historico">
+            <h3>📋 Histórico de palpites</h3>
+            <div id="listaHistorico">Nenhum palpite ainda</div>
+        </div>
+    </div>
+
+    <script>
+        // Variáveis do jogo
+        let numeroSecreto = null;
+        let tentativas = 0;
+        let jogoAtivo = false;
+        let historicoPalpites = [];
+
+        // Elementos HTML
+        const palpiteInput = document.getElementById('palpite');
+        const btnChutar = document.getElementById('btnChutar');
+        const btnNovo = document.getElementById('btnNovo');
+        const mensagemDiv = document.getElementById('mensagem');
+        const tentativasSpan = document.getElementById('tentativas');
+        const listaHistorico = document.getElementById('listaHistorico');
+        const numeroSecretoSpan = document.querySelector('.numero-secreto span');
+
+        // Função para iniciar novo jogo
+        function iniciarNovoJogo() {
+            numeroSecreto = Math.floor(Math.random() * 20) + 1;
+            tentativas = 0;
+            jogoAtivo = true;
+            historicoPalpites = [];
+            
+            atualizarTentativas();
+            atualizarHistorico();
+            atualizarMensagem('🎮 Novo jogo! Adivinhe o número entre 1 e 20', '#667eea');
+            palpiteInput.value = '';
+            palpiteInput.disabled = false;
+            btnChutar.disabled = false;
+            numeroSecretoSpan.innerHTML = '🤔';
+            numeroSecretoSpan.style.animation = 'none';
+            
+            // Debug (opcional - pode remover depois)
+            console.log(`Número secreto: ${numeroSecreto}`);
+        }
+
+        // Função para atualizar contador de tentativas
+        function atualizarTentativas() {
+            tentativasSpan.textContent = `Tentativas: ${tentativas}`;
+        }
+
+        // Função para atualizar histórico
+        function atualizarHistorico() {
+            if (historicoPalpites.length === 0) {
+                listaHistorico.innerHTML = 'Nenhum palpite ainda';
+                return;
+            }
+            
+            listaHistorico.innerHTML = historicoPalpites.map(item => {
+                const classe = item.acertou ? '✅' : (item.palpite < numeroSecreto ? '⬆️' : '⬇️');
+                return `<div class="historico-item">${classe} ${item.palpite} - ${item.mensagem}</div>`;
+            }).join('');
+            
+            // Auto-scroll para o final
+            const historicoDiv = document.querySelector('.historico');
+            historicoDiv.scrollTop = historicoDiv.scrollHeight;
+        }
+
+        // Função para atualizar mensagem
+        function atualizarMensagem(texto, cor = '#333') {
+            mensagemDiv.textContent = texto;
+            mensagemDiv.style.background = '#f8f9fa';
+            mensagemDiv.style.color = cor;
+            
+            // Remove classe de vitória se existir
+            mensagemDiv.classList.remove('vitoria');
+        }
+
+        // Função para mostrar vitória
+        function mostrarVitoria() {
+            mensagemDiv.classList.add('vitoria');
+            mensagemDiv.style.background = '#28a745';
+            mensagemDiv.style.color = 'white';
+            numeroSecretoSpan.innerHTML = numeroSecreto;
+            numeroSecretoSpan.style.animation = 'pulse 0.5s ease-in-out';
+            palpiteInput.disabled = true;
+            btnChutar.disabled = true;
+            jogoAtivo = false;
+        }
+
+        // Função principal do jogo
+        function fazerPalpite() {
+            if (!jogoAtivo) {
+                atualizarMensagem('❌ O jogo acabou! Clique em "Novo Jogo" para jogar novamente', '#dc3545');
+                return;
+            }
+            
+            const palpite = parseInt(palpiteInput.value);
+            
+            // Validações
+            if (isNaN(palpite)) {
+                atualizarMensagem('⚠️ Por favor, digite um número!', '#dc3545');
+                return;
+            }
+            
+            if (palpite < 1 || palpite > 20) {
+                atualizarMensagem('⚠️ Digite um número entre 1 e 20!', '#dc3545');
+                return;
+            }
+            
+            // Incrementa tentativas
+            tentativas++;
+            atualizarTentativas();
+            
+            // Verifica o palpite
+            let mensagem = '';
+            let acertou = false;
+            
+            if (palpite === numeroSecreto) {
+                mensagem = `🎉 ACERTOU! Você acertou em ${tentativas} tentativas! 🎉`;
+                atualizarMensagem(mensagem, '#28a745');
+                mostrarVitoria();
+                acertou = true;
+            } else if (palpite < numeroSecreto) {
+                mensagem = `📈 ${palpite} é MAIOR que o número secreto`;
+                atualizarMensagem(mensagem, '#ff9800');
+            } else {
+                mensagem = `📉 ${palpite} é MENOR que o número secreto`;
+                atualizarMensagem(mensagem, '#ff9800');
+            }
+            
+            // Adiciona ao histórico
+            historicoPalpites.push({
+                palpite: palpite,
+                mensagem: mensagem,
+                acertou: acertou
+            });
+            atualizarHistorico();
+            
+            // Limpa input
+            palpiteInput.value = '';
+            palpiteInput.focus();
+        }
+        
+        // Função para chutar com Enter
+        function teclaEnter(event) {
+            if (event.key === 'Enter') {
+                fazerPalpite();
+            }
+        }
+        
+        // Configurar eventos
+        btnChutar.addEventListener('click', fazerPalpite);
+        btnNovo.addEventListener('click', iniciarNovoJogo);
+        palpiteInput.addEventListener('keypress', teclaEnter);
+        
+        // Iniciar jogo automaticamente
+        iniciarNovoJogo();
+        
+        // Dica: Pressione F12 para ver o número secreto no console (modo debug)
+        console.log('💡 Dica: O número secreto aparece no console (F12) para você testar!');
+    </script>
+</body>
+</html>
